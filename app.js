@@ -64,6 +64,7 @@ function dayWord(n){return n%100>=11&&n%100<=14?'дней':['дней','день
 const lazy=new IntersectionObserver(entries=>{for(let e of entries)if(e.isIntersecting){lazy.unobserve(e.target);loadImage(e.target,e.target.dataset.id)}},{rootMargin:'350px'})
 async function rpc(op,p={}){
  if(demo){
+ if(op==='care')return demoCare(p.kind,p.body)
  let s=state,x=s.items.find(i=>i.id===p.id);
  if(op==='add'&&p.kind==='mood')s.items=s.items.filter(i=>i.kind!=='mood');if(op==='add')s.items.unshift({...p,id:crypto.randomUUID(),owner:s.me});
  if(op==='toggle')x.done=!x.done;
@@ -77,6 +78,10 @@ async function rpc(op,p={}){
 async function update(op='read',p={},silent=false){
  let token=++epoch, next=await rpc(op,p);if(token!==epoch)return;
  if(silent&&(dlg.open||$('form')||JSON.stringify(state)===JSON.stringify(next)&&main.dataset.today===localDay()))return;
+ if(silent&&next.pet&&main.dataset.today===localDay()&&JSON.stringify({...state,pet:next.pet})===JSON.stringify(next)){
+  updatePet(next.pet,next.pet.count!==state.pet?.count)
+  return
+ }
  let entering=!state||state.stage;state=next;dlg.close();render();if(entering){scrollTo(0,0);glide($('#page')||main)}if(!silent)await widgetLink()
 }
 const shapes={
@@ -128,6 +133,7 @@ function render(){
  if(!tab){
  html='<article class="hero">'+btn('cover',icon('camera')+'<span class="sr">Изменить фото</span>')+'<h3>'+name(s.a)+(s.b?' и '+name(s.b):'')+'</h3><div class="big">'+days+' <em>'+dayWord(days)+'</em></div><p>Вместе с '+date(s.since)+'</p></article>'+
  (s.code?'<article><h3>Пригласите партнёра</h3>'+primary('invite','Показать код')+'</article>':'')+
+ petCard()+
  '<article class="question"><div class="eyebrow">'+icon('spark')+'Вопрос дня</div><h2>'+question(d)+'</h2>'+answers.map(answer).join('')+'<div class="row">'+(answers.some(x=>x.owner===s.me)?(answers.length<2?'<small>Ждём второй ответ</small>':''):btn('answer','Ответить '+icon('arrow'),'primary'))+btn('archive',icon('clock')+'Архив','mini')+'</div></article>'+
  '<div class="grid">'+btn('idea',icon('orbit')+'Куда пойдём?')+btn('memory',icon('picture')+'Новый момент')+'</div>'+
  '<article class="feel"><h3>Как настроение?</h3>'+[s.a,s.b].filter(Boolean).map(id=>{let m=moods.find(x=>x.owner===id);return '<p>'+name(id)+' · '+(m?esc(m.body)+' <small>'+date(m.day)+'</small>':'—')+'</p>'}).join('')+'<div class="mood">'+['🥰','😎','😴','🥺','😤','🤗'].map(m=>btn('mood:'+m,m,moods.find(x=>x.owner===s.me)?.body===m?'chosen':'')).join('')+'</div></article>'+(up?'<h2>Скоро</h2>'+card(up):'')
@@ -174,6 +180,8 @@ const ideas=[['Встретить закат с термосом чая','Сня
 async function act(key){
  let [a,id]=key.split(':'),s=state;
  switch(a){
+ case 'care':await care(id);break;
+ case 'petInfo':petInfo();break;
  case 'close':
  if(!reduced.matches&&dlg.animate)await dlg.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(20px)'}],{duration:150,easing:'ease-in'}).finished
  dlg.close();break;
@@ -221,6 +229,7 @@ async function submit(f){
  }
  if(op==='login'){let {error}=await db.auth.signInWithPassword(p);if(error)throw Error('login');return update()}
  if(p.body!==undefined){p.body=p.body.trim();if(!p.body)return toast('Добавьте текст')}
+ if(op==='petName')return care('rename',p.body)
  if(p.code)p.code=p.code.trim();
  if(p.photo?.size)p.photo=await compress(p.photo);else delete p.photo;
  if(op==='cover'&&!p.photo)return toast('Выберите фото');

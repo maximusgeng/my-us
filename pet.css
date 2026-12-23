@@ -1,0 +1,77 @@
+/* Backdrop fades into the content above the tab bar. */
+main:has(nav)::after{
+ content:"";position:fixed;pointer-events:none;z-index:1099;
+ bottom:0;left:50%;transform:translateX(-50%);width:min(100%,600px);
+ height:calc(118px + env(safe-area-inset-bottom));
+ background:linear-gradient(transparent,var(--bg));
+ -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);
+ -webkit-mask-image:linear-gradient(transparent,#000 36%);mask-image:linear-gradient(transparent,#000 36%)
+}
+nav{z-index:1100;-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);border:1px solid #fff9}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ nav{background:#fffaf6a8}
+ @media(prefers-color-scheme:dark){nav{background:#282333b8;border-color:#ffffff20}}
+}
+.pet{padding:14px;display:grid;grid-template-columns:100%;gap:11px}
+.petStatus{display:contents}
+.petTop{display:flex;align-items:center;justify-content:space-between;margin:-5px 0 -12px}
+.petTop button{background:transparent;padding:0 6px;min-height:44px;min-width:0}
+.petTop b{font:normal 27px/1.12 Georgia,serif;letter-spacing:-.7px;overflow-wrap:anywhere;text-align:left}
+.petTop svg{width:16px;fill:#d9577c;color:#d9577c}
+button.petLevel{color:var(--purple);font-size:14px;flex-shrink:0;position:relative;isolation:isolate;padding:0 14px}
+.petLevel:before{content:'';position:absolute;inset:7px 0;z-index:-1;background:var(--lilac);border-radius:18px}
+.petMood,.petWho{padding:0 6px;font-size:14px;color:var(--dust);overflow-wrap:anywhere}
+.petWho{grid-row:6;font-size:12px;text-align:center;line-height:1.35}
+.catBox{grid-row:3;display:block;padding:0;background:#f8ccac;width:100%;border-radius:19px;overflow:hidden;isolation:isolate}
+.catBox:active{transform:scale(.99)}
+.catScene{display:block;width:100%;height:auto;pointer-events:none}
+.needs,.petActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.needs{grid-row:4;font-size:12px;margin:2px 0 3px;text-align:center}
+.needs b{font-weight:600;color:var(--dust)}
+.needs span{display:block;margin:6px 3px 0;background:var(--field);border-radius:6px;overflow:hidden;height:6px}
+.needs i{display:block;height:100%;background:#ed975e;border-radius:6px}
+.needs div:nth-child(2) i{background:#9881ce}
+.needs div:last-child i{background:#e16a8a}
+.petActions{grid-row:5}
+.petActions button{background:var(--pink);color:var(--accent);font-size:clamp(12px,3.55vw,15px);padding:10px 1px;flex-direction:column;gap:6px;border-radius:16px}
+.petActions button:first-child{color:#88442a;background:#ffe9d7}
+.petActions button:nth-child(2){color:var(--purple);background:var(--lilac)}
+.petActions svg{width:21px;height:21px}
+.careLog{padding:10px 16px;margin:14px 0;background:var(--lilac);border-radius:16px}
+.careLog p{overflow-wrap:anywhere}
+@media(max-width:355px){.pet{padding:10px}.needs{font-size:11px;gap:3px}.petActions{gap:4px}.petTop b{font-size:23px}}
+@media(prefers-color-scheme:dark){.petActions button:first-child{color:#ffc49c;background:#50352d}.catScene{filter:brightness(.85) saturate(.98)}}
+.eyes{transform-origin:180px 72px}
+.tail{transform-origin:218px 141px}
+.head{transform-origin:180px 102px}
+.kitty{transform-origin:180px 147px}
+.ball{transform-origin:298px 145px}
+.happyEyes,.bowl,.hearts{opacity:0}
+.catBox[data-move=pat] .eyes,.catBox[data-move=feed] .eyes{opacity:0}
+.catBox[data-move=pat] .happyEyes,.catBox[data-move=feed] .happyEyes,.catBox[data-move=pat] .hearts,.catBox[data-move=feed] .bowl{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ .eyes{animation:catBlink 4.7s infinite}
+ .head{animation:catLook 7s ease-in-out infinite}
+ .tail{animation:catWave 2.7s ease-in-out infinite alternate}
+ .kitty{animation:breatheCat 3s ease-in-out infinite alternate}
+ .blinkStar{animation:catStars 2s infinite alternate}
+ .catBox[data-move=pat] .head{animation:nuzzle .87s ease-in-out 2}
+ .catBox[data-move=pat] .hearts{animation:catLove 1.8s both}
+ .catBox[data-move=feed] .head{animation:nibble .53s .17s ease-in-out 3}
+ .catBox[data-move=feed] .bowl{animation:catFood 1.85s both}
+ .catBox[data-move=play] .kitty{animation:catLeap .87s ease-in-out 2}
+ .catBox[data-move=play] .ball{animation:rollBall .87s ease-in-out 2}
+}
+@keyframes catBlink{0%,43%,48%,92%,97%,100%{transform:scaleY(1)}45%,95%{transform:scaleY(.04)}}
+@keyframes catWave{from{transform:rotate(-9deg)}to{transform:rotate(12deg)}}
+@keyframes catLook{0%,28%,70%,100%{transform:rotate(0)}40%,58%{transform:translate(3px,-2px) rotate(6deg)}83%{transform:rotate(-4deg)}}
+@keyframes breatheCat{from{transform:scaleY(.98)}to{transform:scaleY(1)}}
+@keyframes catStars{to{opacity:.3}}
+@keyframes nuzzle{0%,100%{transform:rotate(0)}35%{transform:translateY(-2px) rotate(-8deg)}80%{transform:rotate(5deg)}}
+@keyframes catLove{0%{opacity:0;transform:translateY(30px)}28%,60%{opacity:1}100%{opacity:0;transform:translateY(-28px)}}
+@keyframes catFood{0%,100%{opacity:0;transform:translateY(32px)}14%,86%{opacity:1;transform:translateY(0)}}
+@keyframes nibble{50%{transform:translateY(34px) scaleY(.86)}}
+@keyframes catLeap{0%,100%{transform:none}15%,85%{transform:scale(1.05,.89)}50%{transform:translate(24px,-12px) rotate(6deg)}}
+@keyframes rollBall{0%,100%{transform:none}45%{transform:translate(-41px,-50px) rotate(-140deg)}80%{transform:translate(12px,0) rotate(35deg)}}
+@media(prefers-reduced-transparency:reduce){nav{background:var(--paper)}}
+
