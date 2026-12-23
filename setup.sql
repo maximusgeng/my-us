@@ -22,12 +22,30 @@ alter table our_private.pair enable row level security;
 alter table our_private.tries enable row level security;
 create index if not exists notes_owner on our_private.notes(owner,created desc);
 alter table our_private.rooms add column if not exists pet jsonb not null default '{}';
+create table if not exists our_private.pet_keys(
+ member uuid primary key, token uuid unique not null default gen_random_uuid()
+);
+alter table our_private.pet_keys enable row level security;
+create or replace function our_private.pet_xp(p jsonb) returns bigint
+language sql immutable set search_path='' as $$
+ select coalesce((p->>'xp')::bigint,10*n*(n+1)+(c%10)*2*(n+1))
+ from (select c,c/10 as n from (select coalesce((p->>'count')::bigint,0) c) s) t
+$$;
+create or replace function public.pet_snapshot(ticket uuid) returns jsonb
+language sql stable security definer set search_path='' as $$
+ select jsonb_build_object('name',pet->>'name','xp',our_private.pet_xp(pet),
+  'feed',pet->>'feed','pat',pet->>'pat','play',pet->>'play','wear',pet->>'wear')
+ from our_private.pet_keys k join our_private.rooms r on k.member in(r.a,r.b)
+ where k.token=ticket
+$$;
+revoke all on function public.pet_snapshot(uuid) from public,authenticated;
+grant execute on function public.pet_snapshot(uuid) to anon;
 create or replace function public.our_app(op text, p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
  u uuid:=auth.uid(); r our_private.rooms; d date:=(p->>'day')::date;
  k text:=p->>'kind'; t text:=trim(p->>'body'); img text:=p->>'photo'; ident uuid:=(p->>'id')::uuid;
- attempts int; candidate text;
+ attempts int; candidate text; stamp text; gain integer; ticket uuid;
 begin
  if u is null then raise exception 'login'; end if;
  if op in ('join','create','renew') then
@@ -60,12 +78,29 @@ begin
   end loop;
  end if;
  if length(img)>550000 or (img is not null and img !~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$') then raise exception 'photo'; end if;
- if op='care' then
+ if op='petKey' then
+  insert into our_private.pet_keys(member) values(u) on conflict(member)
+  do update set member=excluded.member returning token into ticket;
+  return to_jsonb(ticket);
+ elsif op='petRevoke' then
+  delete from our_private.pet_keys where member=u;
+  return 'true'::jsonb;
+ elsif op='care' then
+  select * into r from our_private.rooms where a=r.a for update;
   if k='rename' and coalesce(length(t),0) between 1 and 20 then
    update our_private.rooms set pet=pet||jsonb_build_object('name',t)
     where a=r.a returning * into r;
+  elsif k='wear' and our_private.pet_xp(r.pet)>=(case t
+   when 'plain' then 0 when 'bow' then 20 when 'flower' then 60
+   when 'glasses' then 200 when 'wizard' then 560 when 'crown' then 1320 end) then
+   update our_private.rooms set pet=pet||jsonb_build_object('wear',t)
+    where a=r.a returning * into r;
   elsif k in ('feed','play','pat') then
+   stamp:=u::text||':'||k;
+   gain:=case when (r.pet->>stamp)::timestamptz>now()-interval '4 hours' then 0 else 1 end;
    update our_private.rooms set pet=pet||jsonb_build_object(
+    'xp',our_private.pet_xp(r.pet)+gain,
+    stamp,case when gain=1 then now() else (r.pet->>stamp)::timestamptz end,
     k,now(),'last',k,'who',u,'when',now(),
     'count',coalesce((pet->>'count')::bigint,0)+1,
     u::text,coalesce((pet->>u::text)::bigint,0)+1)
