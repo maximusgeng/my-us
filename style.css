@@ -12,7 +12,7 @@ label{font-size:14px}button.primary,.secondary,main>button.soft,article>button.s
 .switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:17px;padding:4px;background:#a577921c;margin-bottom:18px}
 .switch button{padding:7px 3px;background:transparent;font-size:15px;min-height:44px;border-radius:14px}.switch .active{box-shadow:0 2px 6px #6339571a;background:#fff!important}
 .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid button{flex-direction:column;justify-content:flex-start;align-items:flex-start;font-size:15px;text-align:left;padding:15px;gap:8px}.grid b{margin:0;line-height:32px}
-.row h2{margin:4px 0 10px}.row button{flex:none;width:44px;height:44px;padding:0;border-radius:50%}header button{font-size:14px}
+.row h2{margin:4px 0 10px}dialog .row button{flex:none;width:44px;height:44px;padding:0;border-radius:50%}header button{font-size:14px}
 nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:24px;padding:5px;width:min(calc(100% - 20px),530px)}
 nav button{display:flex;flex-direction:column;line-height:1.15;gap:5px;font-size:clamp(10px,2.85vw,12px);padding:8px 0;min-height:58px}nav svg{margin:0}
 .mood{display:grid;grid-template-columns:repeat(6,1fr)}.mood button{padding:0}
@@ -22,3 +22,4 @@ ol{padding-left:22px;font-size:15px}li{margin:9px 0}a{color:inherit}#msg:not(:em
 .waiting form button,.waiting button.primary{opacity:.68;cursor:progress}body:has(dialog[open]){overflow:hidden}
 @media(prefers-color-scheme:dark){.switch .active{background:#713d5b!important}.secondary{color:#ffcede}.switch{background:#241927}}
 @media(max-width:355px){main{padding-inline:11px}article,dialog{padding:14px}.switch button{font-size:14px}.grid button{padding:12px}.big{font-size:40px}}
+
