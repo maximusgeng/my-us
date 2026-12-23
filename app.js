@@ -48,8 +48,9 @@ function exportWidget(){
  setTimeout(()=>URL.revokeObjectURL(url),60000)
 }
 async function widgetLink(){
- if(location.hash!=='#widget'||!state||state.stage||demo)return
- await widget()
+ if(!['#widget','#persik'].includes(location.hash)||!state||state.stage||demo)return
+ if(location.hash==='#persik')await petInstall()
+ else await widget()
  history.replaceState(null,'',location.pathname+location.search)
 }
 window.addEventListener('hashchange',()=>run(widgetLink))
@@ -182,13 +183,19 @@ async function act(key){
  switch(a){
  case 'care':await care(id);break;
  case 'petInfo':petInfo();break;
+ case 'wear':await care('wear',id);break;
+ case 'petWidget':await petInstall();break;
+ case 'preparePet':await preparePet();break;
+ case 'savePet':savePet();break;
+ case 'copyPet':await navigator.clipboard.writeText(petDownload);toast('Скопировано в буфер обмена');break;
+ case 'revokePet':await revokePet();break;
  case 'close':
  if(!reduced.matches&&dlg.animate)await dlg.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(20px)'}],{duration:150,easing:'ease-in'}).finished
  dlg.close();break;
  case 'demo':demo=true;state={me:'1',a:'1',b:'2',first:'Саша',second:'Женя',since:'2023-08-19',items:[{kind:'memory',id:'3',day:'2023-08-19',lat:55.74,lng:37.61,body:'Наша первая прогулка вдоль реки',owner:'2'}]};render();scrollTo(0,0);glide($('#page'));break;
  case 'tab':go(+id);break;
  case 'logout':if(!demo){let {error}=await db.auth.signOut({scope:'local'});if(error)throw error}location.reload();break;
- case 'settings':modal('Настройки',form('date',dayInput('Вместе с','max="'+localDay()+'"').replace('value="'+localDay()+'"','value="'+s.since+'"'),'Изменить дату')+primary('widget','Виджет iPhone')+btn('logout',demo?'Выйти из демо':'Выйти','mini'));break;
+ case 'settings':modal('Настройки',form('date',dayInput('Вместе с','max="'+localDay()+'"').replace('value="'+localDay()+'"','value="'+s.since+'"'),'Изменить дату')+primary('widget','Виджет пары')+primary('petWidget','Виджет питомца')+btn('logout',demo?'Выйти из демо':'Выйти','mini'));break;
  case 'invite':invite();break;
  case 'renew':await update('renew');invite();break;
  case 'newpair':case 'enter':onboarding(a==='enter');glide($('main form'));break;
@@ -242,10 +249,8 @@ async function run(fn){
  try{await fn()}catch(e){toast(({login:'Проверьте почту и пароль',code:'Код неверный, истёк или уже использован',limit:'Слишком много попыток. Попробуйте через 15 минут.',photo:'Выберите другое фото'})[e.message]||'Не удалось выполнить действие. Проверьте сеть и настройки Supabase.')}finally{busy=false;document.body.classList.remove('waiting')}
 }
 document.onclick=e=>{let b=e.target.closest('[data-act]');if(b)run(()=>act(b.dataset.act))};
+dlg.addEventListener('close',()=>{if(!dlg.open)petDownload=''})
 document.onsubmit=e=>{e.preventDefault();run(()=>submit(e.target))};
 async function refresh(){if(state&&!demo&&!busy&&!dlg.open&&!document.hidden&&!state.stage)try{await update('read',{},true)}catch{toast('Нет синхронизации. Повторим автоматически.')}}
 setInterval(refresh,20000);document.addEventListener('visibilitychange',refresh);
 login();if(db)run(async()=>{if((await db.auth.getSession()).data.session)await update()});
-
-
-

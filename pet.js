@@ -3,6 +3,31 @@ const petKinds=['feed','play','pat']
 const petLabels=['Сытость','Игра','Ласка']
 const petWords=['Покормить','Поиграть','Погладить']
 const petIcons=['M3 11H21Q20 21 12 21Q4 21 3 11ZM5 11Q4 6 9 7Q12 1 15 7Q20 6 19 11','M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M5 5L19 19M2 12Q12 11 12 2M12 22Q12 12 22 12','M12 21C-9 7 8 -1 12 7C16 -1 33 7 12 21Z']
+const costumes=`<g class="costumes" stroke-width="2">
+ <g data-style="bow" transform="translate(217 43) rotate(22)" fill="#e84f7c">
+ <path d="M0 0Q-25 -23 -19 6Q-18 17 0 4Q20 18 20 3Q23 -22 0 0Z"/><circle r="6" fill="#ffb1b8"/><path stroke="#fff1d2" d="M-14 -3l3 2M11 0l4 -3"/>
+ </g>
+ <g data-style="flower" transform="translate(141 42)" stroke="#ae632a" fill="#fffae5">
+ ${Array.from({length:7},(_,i)=>'<ellipse rx="6" ry="10" cy="-10" transform="rotate('+i*360/7+')"/>').join('')}
+ <circle r="8" fill="#ffbd31"/>
+ </g>
+ <g data-style="glasses" stroke="#48344e" stroke-width="3">
+ <path d="M123 67L138 70M172 71Q180 65 188 71M222 70L237 67" fill="none"/>
+ <circle cx="155" cy="72" r="17" fill="#cea2ff" fill-opacity=".26"/><circle cx="205" cy="72" r="17" fill="#cea2ff" fill-opacity=".26"/>
+ <path stroke="#fff9de" stroke-width="2" d="M143 68l6 -7M193 68l6 -7"/>
+ </g>
+ <g data-style="wizard" transform="rotate(-9 180 33)" stroke="#483269">
+ <path fill="#7355b3" d="M148 33Q173 -13 200 9L209 15L189 16L211 35Z"/>
+ <path fill="#ffb340" d="M151 28L205 24L210 31L148 37Z"/>
+ <ellipse cx="180" cy="36" rx="43" ry="7" fill="#9774db"/>
+ <path fill="#fff5a2" stroke="none" d="M173 11L175 16L181 16L176 20L178 25L173 22L168 25L170 20L165 16L171 16Z"/>
+ </g>
+ <g data-style="crown" transform="rotate(6 180 30)" stroke="#a8571f" fill="#ffd858">
+ <path d="M157 39L150 12L168 23L180 6L193 23L210 12L203 39Z"/>
+ <circle cx="150" cy="12" r="4"/><circle cx="210" cy="12" r="4"/><circle cx="180" cy="6" r="4"/>
+ <path d="M156 33H204V41H156Z" fill="#ffb635"/><path d="M180 20l5 6 -5 6 -5 -6Z" fill="#f35a76"/>
+ </g>
+</g>`
 const petDrawing=`<svg viewBox="0 0 360 184" aria-hidden="true" class="catScene">
 <defs>
  <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#bba9e0"/><stop offset="1" stop-color="#ffdecb"/></linearGradient>
@@ -58,6 +83,7 @@ const petDrawing=`<svg viewBox="0 0 360 184" aria-hidden="true" class="catScene"
  <path class="happyEyes" fill="none" stroke-width="3.5" d="M147 74Q155 62 163 74M197 74Q205 62 213 74"/>
  <path fill="#874343" d="M176 81Q180 79 184 81L180 84Z"/>
  <path stroke-width="2.2" fill="none" d="M180 84Q174 94 170 86M180 84Q186 94 190 86M133 81L110 77M134 87L112 92M227 81L250 77M226 87L248 92"/>
+ ${costumes}
  </g>
  <path fill="#fff3dc" d="M148 147C140 127 178 129 174 146Q171 155 148 147ZM187 146C182 129 219 127 213 147Q190 155 187 146Z"/>
  <path fill="none" stroke-width="1.7" d="M156 144v4m8 -3v4m32 -4v4m9 -5v4"/>
@@ -70,18 +96,47 @@ const petDrawing=`<svg viewBox="0 0 360 184" aria-hidden="true" class="catScene"
 function petNeeds(p){
  return petKinds.map((key,i)=>p[key]?Math.min(100,Math.max(0,100-Math.floor((Date.now()-Date.parse(p[key]))/36000/[24,36,48][i]))):[55,65,75][i])
 }
-function petStatus(p){
- const levels=petNeeds(p),low=Math.min(...levels)
+function petMood(levels){
+ const low=Math.min(...levels)
  const mood=low<40?['Хочу вкусняшку','Поиграем?','Погладь меня'][levels.indexOf(low)]:low>=80?'Мур-р, как хорошо!':'Рад вам обоим'
+ return mood
+}
+function petStatus(p){
+ const levels=petNeeds(p),mood=petMood(levels)
  const time=p.when?new Date(p.when).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''
- return '<div class="petTop"><button data-act="petInfo"><b>'+esc(p.name||'Персик')+'</b>'+icon('heart')+'</button><button data-act="petInfo" class="petLevel">Ур. '+(1+Math.floor((p.count||0)/10))+' ›</button></div><div class="petMood" role="status">'+mood+'</div><div class="needs">'+levels.map((n,i)=>'<div>'+petLabels[i]+' <b>'+n+'%</b><span><i style="width:'+n+'%"></i></span></div>').join('')+'</div><div class="petWho">'+(p.who?name(p.who)+' · '+['Кормление','Игра','Ласка'][petKinds.indexOf(p.last)]+' · '+time:'Коснитесь котёнка, чтобы погладить')+'</div>'
+ return '<div class="petTop"><button data-act="petInfo"><b>'+esc(p.name||'Персик')+'</b>'+icon('heart')+'</button><button data-act="petInfo" class="petLevel">Ур. '+petProgress(p).level+' · Награды ›</button></div><div class="petMood" role="status">'+mood+'</div><div class="needs">'+levels.map((n,i)=>'<div>'+petLabels[i]+' <b>'+n+'%</b><span><i style="width:'+n+'%"></i></span></div>').join('')+'</div><div class="petWho">'+(p.who?name(p.who)+' · '+['Кормление','Игра','Ласка'][petKinds.indexOf(p.last)]+' · '+time:'Коснитесь котёнка, чтобы погладить')+'</div>'
 }
 function petCard(){
- return '<article class="pet" aria-label="Наш питомец"><div class="petStatus">'+petStatus(state.pet||{})+'</div><button class="catBox" aria-label="Погладить котёнка" data-act="care:pat">'+petDrawing+'</button><div class="petActions">'+petWords.map((word,i)=>btn('care:'+petKinds[i],icon(petIcons[i])+word)).join('')+'</div></article>'
+ return '<article class="pet" aria-label="Наш питомец"><div class="petStatus">'+petStatus(state.pet||{})+'</div><button class="catBox" data-wear="'+esc(state.pet?.wear||'plain')+'" aria-label="Погладить котёнка" data-act="care:pat">'+petDrawing+'</button><div class="petActions">'+petWords.map((word,i)=>btn('care:'+petKinds[i],icon(petIcons[i])+word)).join('')+'</div></article>'
+}
+const prizes=[
+ ['plain',1,'Без украшений','🐾'],
+ ['bow',2,'Ягодный бант','🎀'],
+ ['flower',3,'Ромашка','🌼'],
+ ['glasses',5,'Круглые очки','👓'],
+ ['wizard',8,'Звёздная шляпа','✨'],
+ ['crown',12,'Корона','👑']
+]
+function petProgress(p){
+ const c=p.count||0,n=Math.floor(c/10),xp=p.xp??(10*n*(n+1)+2*(c%10)*(n+1))
+ const level=Math.floor((1+Math.sqrt(1+xp*.4))/2)
+ const start=10*level*(level-1),target=10*level*(level+1)
+ return {level,xp,start,target}
+}
+function petWait(p,k){
+ return Math.max(0,Date.parse(p[state.me+':'+k]||'2000-01-01')+14400000-Date.now())
+}
+function petTime(ms){
+ const m=Math.ceil(ms/60000)
+ return m>0?(Math.floor(m/60)?Math.floor(m/60)+' ч ':'')+m%60+' мин':'+1 XP'
 }
 function petInfo(){
- const p=state.pet||{}
- modal('Наш котёнок','<p>Действий до следующего уровня · '+(10-(p.count||0)%10)+'</p><div class="careLog">'+[state.a,state.b].filter(Boolean).map(id=>'<p>'+name(id)+' · '+(p[id]||0)+'</p>').join('')+'</div><small>За каждые 10 действий вы вместе получаете уровень. Сытость, интерес к игре и потребность в ласке меняются со временем. Котёнок всегда будет ждать вас.</small>'+form('petName','<label>Имя котёнка<input name="body" value="'+esc(p.name||'Персик')+'" maxlength="20" required></label>','Сохранить имя'))
+ const p=state.pet||{}, {level,xp,start,target}=petProgress(p)
+ const wardrobe=prizes.map(([key,at,title,sign])=>{
+  const locked=level<at,selected=(p.wear||'plain')===key
+  return '<button class="prize" data-act="wear:'+key+'" aria-pressed="'+selected+'" '+(locked||selected?'disabled':'')+'><span>'+sign+'</span>'+title+'<small>'+(locked?'Ур. '+at:selected?'Выбрано ✓':'Выбрать')+'</small></button>'
+ }).join('')
+ modal(esc(p.name||'Персик'),'<div class="xpBox"><div class="row"><b>Уровень '+level+'</b><span>'+xp+' / '+target+' XP</span></div><progress max="'+(target-start)+'" value="'+(xp-start)+'"></progress><p>До нового уровня ещё '+(target-xp)+' XP</p></div><h3>Гардероб</h3><div class="wardrobe">'+wardrobe+'</div>'+primary('petWidget','Виджет на iPhone')+'<h3>Забота вдвоём</h3><small>За каждое действие вы оба можете получить по 1 XP раз в четыре часа. Повторный уход улучшает состояние котёнка. Время до вашего следующего очка</small><div class="careLog">'+petKinds.map((k,i)=>'<p class="row">'+petWords[i]+'<b>'+petTime(petWait(p,k))+'</b></p>').join('')+'</div><small>Всего действий</small>'+[state.a,state.b].filter(Boolean).map(id=>'<p>'+name(id)+' · '+(p[id]||0)+'</p>').join('')+form('petName','<label>Имя котёнка<input name="body" value="'+esc(p.name||'Персик')+'" maxlength="20" required></label>','Сохранить имя'))
 }
 let petTimer
 function animateCat(k){
@@ -98,21 +153,30 @@ function updatePet(p,animate){
  const el=$('.petStatus')
  if(!el)return
  el.innerHTML=petStatus(p)
+ $('.catBox').dataset.wear=p.wear||'plain'
  if(animate)animateCat(p.last)
 }
 async function care(kind,body){
- if(kind!=='rename')animateCat(kind)
+ const prev=petProgress(state.pet||{})
+ if(petKinds.includes(kind))animateCat(kind)
  const p=await rpc('care',{kind,body})
  if(!p||p.stage||p.items)throw Error('pet')
- if(kind==='rename')dlg.close()
+ if(kind==='rename'||kind==='wear')dlg.close()
  updatePet(p,false)
  if(kind==='rename')toast('Имя сохранено')
+ else if(kind==='wear')toast('Образ обновлён для двоих')
+ else {
+  const now=petProgress(p),prize=prizes.find(r=>r[1]===now.level)
+  if(now.level>prev.level)toast('Уровень '+now.level+(prize?' · Награда «'+prize[2]+'» уже в гардеробе!':'!'))
+  else if(now.xp>prev.xp)toast('+1 XP · '+now.xp+' / '+now.target)
+ }
 }
 function demoCare(kind,body){
  const p={...state.pet}
  if(kind==='rename')return {...p,name:body}
- const now=new Date().toISOString()
- return {...p,[kind]:now,when:now,who:state.me,last:kind,count:(p.count||0)+1,[state.me]:(p[state.me]||0)+1}
+ if(kind==='wear')return {...p,wear:body}
+ const now=new Date().toISOString(),ready=!petWait(p,kind)
+ if(ready)p[state.me+':'+kind]=now
+ return {...p,xp:petProgress(p).xp+Number(ready),[kind]:now,when:now,who:state.me,last:kind,count:(p.count||0)+1,[state.me]:(p[state.me]||0)+1}
 }
 setInterval(()=>{if(!document.hidden&&state&&!tab&&!dlg.open&&$('.petStatus'))updatePet(state.pet||{},false)},60000)
-
