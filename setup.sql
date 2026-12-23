@@ -78,4 +78,9 @@ begin
 end $$;
 revoke all on function public.our_app(text,jsonb) from public,anon;
 grant execute on function public.our_app(text,jsonb) to authenticated;
+create or replace function public.my_us_ping() returns integer
+language sql stable security invoker set search_path = '' as $$ select 1 $$;
+revoke all on function public.my_us_ping() from public, authenticated;
+grant execute on function public.my_us_ping() to anon;
+notify pgrst, 'reload schema';
 commit;
