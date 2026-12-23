@@ -31,9 +31,32 @@ function invite(){
  modal('Приглашение',valid?'<p>На втором телефоне выберите «Есть код». Передайте код только партнёру.</p><input class="pinfield" readonly value="'+state.code+'"><small>Одноразовый код действует до '+new Date(state.expires).toLocaleTimeString('ru')+'</small>'+primary('copy','Скопировать код')+btn('renew','Заменить код','secondary'):'<p>Срок действия кода истёк.</p>'+primary('renew','Получить новый код'))
 }
 let widgetSource=''
+function widgetCode(){
+ const since=state.since
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(since))throw Error('date')
+ return widgetSource.replace('DATE_VALUE',since).replace('MODE_VALUE',$('#mode').value)
+}
+function exportWidget(){
+ const info={name:'Мы',icon:{glyph:'heart',color:'deep-pink'},always_run_in_app:false,share_sheet_inputs:[],script:widgetCode()}
+ const url=URL.createObjectURL(new Blob([JSON.stringify(info)],{type:'application/octet-stream'}))
+ const link=document.createElement('a')
+ link.href=url
+ link.download='MyUs.scriptable'
+ document.body.append(link)
+ link.click()
+ link.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),60000)
+}
+async function widgetLink(){
+ if(location.hash!=='#widget'||!state||state.stage||demo)return
+ await widget()
+ history.replaceState(null,'',location.pathname+location.search)
+}
+window.addEventListener('hashchange',()=>run(widgetLink))
+
 async function widget(){
  if(!widgetSource){const res=await fetch('./widget.js?v=3');if(!res.ok)throw Error();widgetSource=await res.text()}
- modal('Виджет iPhone','<label>Что показывать<select id="mode"><option value="both">Фото и дни вместе</option><option value="days">Только дни</option><option value="photo">Только фото</option></select></label><div class="widgetPreview"></div><ol><li>Установите <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable</a>.</li><li>Скопируйте скрипт кнопкой ниже. В Scriptable нажмите ＋, вставьте его и назовите «Мы».</li><li>Запустите ▶ и выберите фото с телефона, если нужно.</li><li>Удерживайте экран Домой → Изменить → Добавить виджет → Scriptable. Выберите маленький размер. Удерживайте виджет → Изменить виджет → Script → Мы.</li></ol><small>Фото хранится на этом iPhone. Запустите скрипт снова для смены фото. Если изменили дату пары, скопируйте скрипт заново.</small>'+primary('script','Скопировать скрипт'))
+ modal('Виджет iPhone','<label>Что показывать<select id="mode"><option value="both">Фото и дни вместе</option><option value="days">Только дни</option><option value="photo">Только фото</option></select></label><div class="widgetPreview"></div><small style="text-align:center">'+(demo?'Демо · ':'')+'Вместе с '+date(state.since)+'</small>'+primary('downloadWidget','Скачать для Scriptable')+btn('script','Скопировать скрипт','secondary')+'<ol><li>Установите <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable</a>.</li><li>Скачайте файл и откройте его в Scriptable через «Поделиться». Или скопируйте скрипт, нажмите ＋ в Scriptable, вставьте код и назовите скрипт «Мы».</li><li>Запустите ▶ и выберите фото с телефона, если нужно.</li><li>Удерживайте экран Домой → Изменить → Добавить виджет → Scriptable. Выберите маленький размер. Удерживайте виджет → Изменить виджет → Script → Мы.</li></ol><small>Фото хранится на этом iPhone. Запустите скрипт снова для смены фото. Если изменили дату пары, скопируйте скрипт заново.</small>')
  let preview=()=>$('.widgetPreview').textContent=$('#mode').value==='photo'?'':diff(localDay(),state.since)+' '+dayWord(diff(localDay(),state.since))+' вместе'
  $('#mode').onchange=preview;preview()
 }
@@ -54,7 +77,7 @@ async function rpc(op,p={}){
 async function update(op='read',p={},silent=false){
  let token=++epoch, next=await rpc(op,p);if(token!==epoch)return;
  if(silent&&(dlg.open||$('form')||JSON.stringify(state)===JSON.stringify(next)&&main.dataset.today===localDay()))return;
- state=next;dlg.close();render()
+ state=next;dlg.close();render();if(!silent)await widgetLink()
 }
 function render(){
  let s=state,d=localDay();main.dataset.today=d;
@@ -114,7 +137,8 @@ async function act(key){
  case 'newpair':case 'enter':onboarding(a==='enter');break;
  case 'signup':case 'signin':login(a==='signup');break;
  case 'widget':await widget();break;
- case 'script':await navigator.clipboard.writeText(widgetSource.replace('DATE_VALUE',s.since).replace('MODE_VALUE',$('#mode').value));toast('Скопировано. Вставьте в Scriptable.');break;
+ case 'downloadWidget':exportWidget();break;
+ case 'script':await navigator.clipboard.writeText(widgetCode());toast('Скопировано. Вставьте в Scriptable.');break;
  case 'copy':await navigator.clipboard.writeText(s.code);toast('Скопировано');break;
  case 'cover':modal('Обложка',form('cover',file,'Установить фото')+btn('reset','Вернуть иллюстрацию','mini'));break;
  case 'reset':await update('cover');break;
