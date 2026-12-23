@@ -21,6 +21,7 @@ alter table our_private.notes enable row level security;
 alter table our_private.pair enable row level security;
 alter table our_private.tries enable row level security;
 create index if not exists notes_owner on our_private.notes(owner,created desc);
+alter table our_private.rooms add column if not exists pet jsonb not null default '{}';
 create or replace function public.our_app(op text, p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
@@ -59,7 +60,19 @@ begin
   end loop;
  end if;
  if length(img)>550000 or (img is not null and img !~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$') then raise exception 'photo'; end if;
- if op='cover' then update our_private.rooms set cover=img,version=gen_random_uuid() where a=r.a returning * into r;
+ if op='care' then
+  if k='rename' and coalesce(length(t),0) between 1 and 20 then
+   update our_private.rooms set pet=pet||jsonb_build_object('name',t)
+    where a=r.a returning * into r;
+  elsif k in ('feed','play','pat') then
+   update our_private.rooms set pet=pet||jsonb_build_object(
+    k,now(),'last',k,'who',u,'when',now(),
+    'count',coalesce((pet->>'count')::bigint,0)+1,
+    u::text,coalesce((pet->>u::text)::bigint,0)+1)
+    where a=r.a returning * into r;
+  else raise exception 'fields'; end if;
+  return r.pet;
+ elsif op='cover' then update our_private.rooms set cover=img,version=gen_random_uuid() where a=r.a returning * into r;
  elsif op='date' then if d is null or d>current_date+1 then raise exception 'fields'; end if; update our_private.rooms set since=d where a=r.a returning * into r;
  elsif op='image' then
  if ident is null then return to_jsonb(r.cover); end if;
@@ -71,7 +84,7 @@ begin
  elsif op='toggle' then update our_private.notes set done=not done where owner in (r.a,r.b) and id=ident and kind='wish';
  elsif op='delete' then delete from our_private.notes where owner in (r.a,r.b) and id=ident and owner=u and kind<>'answer';
  end if;
- return jsonb_build_object('me',u,'a',r.a,'b',r.b,'first',r.first_name,'second',r.second_name,'since',r.since,'code',r.invite,'version',r.version,'expires',r.expires,'items',
+ return jsonb_build_object('pet',r.pet,'me',u,'a',r.a,'b',r.b,'first',r.first_name,'second',r.second_name,'since',r.since,'code',r.invite,'version',r.version,'expires',r.expires,'items',
  coalesce((select jsonb_agg(jsonb_build_object('id',n.id,'kind',kind,'day',day,'owner',owner,'done',done,'photo',photo is not null,'lat',lat,'lng',lng,'body',
  case when kind='letter' and day>(now() at time zone 'UTC')::date then null
  when kind='answer' and owner<>u and not exists(select from our_private.notes x where x.kind='answer' and x.day=n.day and x.owner=u) then null else body end) order by created desc) from our_private.notes n where n.owner in (r.a,r.b)),'[]'::jsonb));
