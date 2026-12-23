@@ -11,12 +11,34 @@ const titles=['Сегодня','История','Желания','Планы','�
 const paths=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M3 4H21V20H3ZM3 17L9 11L13 15L16 12L21 17M15 8h1','M12 21C-9 7 8 -1 12 7C16 -1 33 7 12 21Z','M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21M8 16H11','M2 5H22V19H2ZM2 6L12 14L22 6'];
 const qs='Какой наш день хочется прожить ещё раз?|Что у меня получается лучше, чем мне кажется?|Какую традицию заведём этой зимой?|Какой запах напоминает тебе обо мне?|Что тебя рассмешило на этой неделе?|Куда бы мы поехали на один день?|Когда ты особенно чувствуешь мою поддержку?|Какой фильм похож на нашу историю?|Какой завтрак приготовим друг другу?|Какое наше фото стоит распечатать?|Чему нам стоит научиться вместе?|Какой момент нашего знакомства помнишь лучше всего?|Какая песня могла бы стать нашей?|Как выглядит идеальное воскресенье вдвоём?|Какой мой маленький жест тебе дорог?|Что хочется успеть до конца года?|Как бы мы назвали наше кафе?|Как я могу сделать твой завтрашний день лучше?|Какая моя привычка тебя забавляет?|Какое место ты мечтаешь мне показать?|За что хочется сказать спасибо сегодня?'.split('|');
 const question=d=>qs[Math.abs(diff(d,'2020-01-01'))%qs.length];
-function toast(s){clearTimeout(timer);let el=dlg.open?$('#msg'):$('#toast');el.textContent=s;timer=setTimeout(()=>el.textContent='',4500)}
-function modal(title,html){dlg.innerHTML='<div class="row"><h2>'+title+'</h2>'+btn('close','✕')+'</div>'+html+'<p id="msg"></p>';dlg.showModal()}
+function toast(s){clearTimeout(timer);$('#toast').textContent='';let el=dlg.open?$('#msg'):$('#toast');el.textContent=s;timer=setTimeout(()=>el.textContent='',4500)}
+function modal(title,html){dlg.innerHTML='<div class="row"><h2>'+title+'</h2>'+btn('close','✕')+'</div>'+html+'<p id="msg"></p>';if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 function form(a,html,t){return '<form data-op="'+a+'">'+html+'<button class="primary">'+t+'</button></form>'}
 const dayInput=(title,limits='')=>'<label>'+title+'<input type="date" name="day" required value="'+localDay()+'" '+limits+'></label>';
 const file='<label>Фотография<input type="file" name="photo" accept="image/*"></label>';
-function login(){main.innerHTML='<article class="hero"><h1 class="big">Мы</h1><p>Место для ваших общих историй</p></article><article>'+(db?'<h2>Вход</h2>'+form('login','<label>Почта<input name="email" type="email" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>','Войти'):'<h2>Познакомьтесь с «Мы»</h2><p>Для совместного доступа подключите Supabase по инструкции в README.md.</p>')+primary('demo','Посмотреть демо')+'<small>Изменения в демо исчезнут после перезагрузки.</small></article>'}
+function login(signup=false){
+ main.innerHTML='<article class="hero landing"><h1 class="big">Мы</h1><p>Место для ваших общих историй</p></article><article class="auth"><div class="switch">'+
+ btn('signin','Вход',signup?'':'active')+btn('signup','Регистрация',signup?'active':'')+'</div>'+
+ form(signup?'signup':'login','<label>Почта<input name="email" type="email" placeholder="name@example.com" autocapitalize="off" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="'+(signup?'new':'current')+'-password" '+(signup?'minlength="10" placeholder="Минимум 10 символов"':'')+' required></label>'+(signup?'<label>Повторите пароль<input name="again" type="password" autocomplete="new-password" required></label><small>Сохраните пароль в связке ключей. Восстановление по почте пока недоступно.</small>':''),signup?'Зарегистрироваться':'Войти')+'</article>'+btn('demo','Посмотреть демо','secondary')
+}
+function onboarding(join=false){
+ main.innerHTML='<header><h1>Мы ♡</h1>'+btn('logout','Выйти')+'</header><article><h2>Ваша пара</h2><div class="switch">'+btn('newpair','Создать пару',join?'':'active')+btn('enter','Есть код',join?'active':'')+'</div>'+
+ form(join?'join':'create','<label>Ваше имя<input name="body" maxlength="32" autocomplete="given-name" required></label>'+(join?'<label>Код от партнёра<input class="pinfield" placeholder="000000" inputmode="numeric" name="code" pattern="[0-9]{6}" maxlength="6" required></label>':dayInput('Вместе с','max="'+localDay()+'"')+'<small>Создайте пару только на одном телефоне. На втором выберите «Есть код».</small>'),join?'Присоединиться':'Создать и получить код')+'</article>'
+}
+function invite(){
+ if(!state.code)return toast('Пара уже создана')
+ let valid=Date.parse(state.expires)>Date.now()
+ modal('Приглашение',valid?'<p>На втором телефоне выберите «Есть код». Передайте код только партнёру.</p><input class="pinfield" readonly value="'+state.code+'"><small>Одноразовый код действует до '+new Date(state.expires).toLocaleTimeString('ru')+'</small>'+primary('copy','Скопировать код')+btn('renew','Заменить код','secondary'):'<p>Срок действия кода истёк.</p>'+primary('renew','Получить новый код'))
+}
+let widgetSource=''
+async function widget(){
+ if(!widgetSource){const res=await fetch('./widget.js?v=3');if(!res.ok)throw Error();widgetSource=await res.text()}
+ modal('Виджет iPhone','<label>Что показывать<select id="mode"><option value="both">Фото и дни вместе</option><option value="days">Только дни</option><option value="photo">Только фото</option></select></label><div class="widgetPreview"></div><ol><li>Установите <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable</a>.</li><li>Скопируйте скрипт кнопкой ниже. В Scriptable нажмите ＋, вставьте его и назовите «Мы».</li><li>Запустите ▶ и выберите фото с телефона, если нужно.</li><li>Удерживайте экран Домой → Изменить → Добавить виджет → Scriptable. Выберите маленький размер. Удерживайте виджет → Изменить виджет → Script → Мы.</li></ol><small>Фото хранится на этом iPhone. Запустите скрипт снова для смены фото. Если изменили дату пары, скопируйте скрипт заново.</small>'+primary('script','Скопировать скрипт'))
+ let preview=()=>$('.widgetPreview').textContent=$('#mode').value==='photo'?'':diff(localDay(),state.since)+' '+dayWord(diff(localDay(),state.since))+' вместе'
+ $('#mode').onchange=preview;preview()
+}
+function dayWord(n){return n%100>=11&&n%100<=14?'дней':['дней','день','дня','дня','дня'][n%10]||'дней'}
+const lazy=new IntersectionObserver(entries=>{for(let e of entries)if(e.isIntersecting){lazy.unobserve(e.target);loadImage(e.target,e.target.dataset.id)}},{rootMargin:'350px'})
 async function rpc(op,p={}){
  if(demo){
  let s=state,x=s.items.find(i=>i.id===p.id);
@@ -27,7 +49,7 @@ async function rpc(op,p={}){
  if(op==='cover')s.cover=p.photo;
  if(op==='image')return x?.photo||s.cover;
  return s}
- let {data,error}=await db.rpc('our_app',{op,p});if(error)throw error;return data
+ let {data,error}=await db.rpc('our_app',{op,p});if(error)throw error;if(data?.error)throw Error(data.error);return data
 }
 async function update(op='read',p={},silent=false){
  let token=++epoch, next=await rpc(op,p);if(token!==epoch)return;
@@ -37,8 +59,8 @@ async function update(op='read',p={},silent=false){
 function render(){
  let s=state,d=localDay();main.dataset.today=d;
  let header='<header><h1>Мы <span style="color:#b95778">♡</span></h1>'+btn('settings',demo?'Демо · Настройки':'Настройки')+'</header>';
- if(s.stage){let create=s.stage==='create';main.innerHTML='<h1>Мы</h1><article><h2>'+(create?'Начало истории':'Приглашение')+'</h2>'+form(s.stage,'<label>Ваше имя<input name="body" maxlength="32" required></label>'+(create?dayInput('Вместе с','max="'+d+'"'):'<label>Код от партнёра<input name="code" required autocapitalize="off"></label>'),create?'Создать пару':'Присоединиться')+btn('logout','Выйти','mini')+'</article>';return}
- let days=diff(d,s.since),moods=items('mood'),answers=items('answer').filter(x=>x.day===d);
+ if(s.stage)return onboarding()
+ let days=Math.max(0,diff(d,s.since)),moods=items('mood'),answers=items('answer').filter(x=>x.day===d);
  let plans=items('plan').sort((a,b)=>a.day.localeCompare(b.day)),up=plans.find(x=>x.day>=d);
  let html='';
  if(!tab){
@@ -58,9 +80,9 @@ function render(){
  html+=list.map(card).join('')||'<article>Здесь появятся ваши записи.</article>'
  }
  main.innerHTML=header+html+'<nav>'+titles.map((t,i)=>btn('tab:'+i,'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'+t,i===tab?'active':'')).join('')+'</nav>';
- if(!tab)loadImage($('.hero'));document.querySelectorAll('img[data-id]').forEach(el=>loadImage(el,el.dataset.id))
+ lazy.disconnect();if(!tab)loadImage($('.hero'));document.querySelectorAll('img[data-id]').forEach(el=>lazy.observe(el))
 }
-async function loadImage(el,id){try{let key=id||state.version,src=photos.get(key)||await rpc('image',{id});if(!demo&&src){if(photos.size>=40)photos.delete(photos.keys().next().value);photos.set(key,src)}if(!src||!el.isConnected)return;if(id)el.src=src;else el.style.backgroundImage='url("'+src+'")'}catch{toast('Не удалось загрузить фото')}}
+async function loadImage(el,id){try{let key=id||state.version,src=photos.get(key)||await rpc('image',{id});if(!demo&&src){if(photos.size>=16)photos.delete(photos.keys().next().value);photos.set(key,src)}if(!src||!el.isConnected)return;if(id)el.src=src;else el.style.backgroundImage='url("'+src+'")'}catch{toast('Не удалось загрузить фото')}}
 function answer(x){return '<p><b>'+name(x.owner)+'</b> · '+esc(x.body??'Ответ пока скрыт')+'</p>'}
 function card(x){let locked=x.kind==='letter'&&(!x.body||demo&&x.day>localDay());return '<article id="i'+x.id+'"><small>'+name(x.owner)+' · '+(locked?'Откроется ':'')+date(x.day)+'</small>'+(x.photo?'<img class="photo" loading="lazy" data-id="'+x.id+'" alt="Наш момент">':'')+'<p>'+(locked?'🔒 Письмо в будущее':esc(x.body))+'</p>'+(x.kind==='wish'?btn('toggle:'+x.id,x.done?'✓ Исполнили':'Отметить исполненным','soft'):'')+(x.owner===state.me?btn('remove:'+x.id,'Удалить','mini'):'')+'</article>'}
 
@@ -86,8 +108,13 @@ async function act(key){
  case 'demo':demo=true;state={me:'1',a:'1',b:'2',first:'Саша',second:'Женя',since:'2023-08-19',items:[{kind:'memory',id:'3',day:'2023-08-19',lat:55.74,lng:37.61,body:'Наша первая прогулка вдоль реки',owner:'2'}]};render();break;
  case 'tab':tab=+id;render();scrollTo(0,0);break;
  case 'logout':if(!demo){let {error}=await db.auth.signOut({scope:'local'});if(error)throw error}location.reload();break;
- case 'settings':modal('Настройки',form('date',dayInput('Вместе с','max="'+localDay()+'"').replace('value="'+localDay()+'"','value="'+s.since+'"'),'Изменить дату')+btn('logout',demo?'Выйти из демо':'Выйти','mini'));break;
- case 'invite':modal('Код для двоих','<p>Передайте код лично партнёру. Его нужно ввести со второй учётной записи.</p><input readonly value="'+s.code+'">'+primary('copy','Скопировать'));break;
+ case 'settings':modal('Настройки',form('date',dayInput('Вместе с','max="'+localDay()+'"').replace('value="'+localDay()+'"','value="'+s.since+'"'),'Изменить дату')+primary('widget','Виджет iPhone')+btn('logout',demo?'Выйти из демо':'Выйти','mini'));break;
+ case 'invite':invite();break;
+ case 'renew':await update('renew');invite();break;
+ case 'newpair':case 'enter':onboarding(a==='enter');break;
+ case 'signup':case 'signin':login(a==='signup');break;
+ case 'widget':await widget();break;
+ case 'script':await navigator.clipboard.writeText(widgetSource.replace('DATE_VALUE',s.since).replace('MODE_VALUE',$('#mode').value));toast('Скопировано. Вставьте в Scriptable.');break;
  case 'copy':await navigator.clipboard.writeText(s.code);toast('Скопировано');break;
  case 'cover':modal('Обложка',form('cover',file,'Установить фото')+btn('reset','Вернуть иллюстрацию','mini'));break;
  case 'reset':await update('cover');break;
@@ -112,18 +139,25 @@ async function compress(file){
 }
 async function submit(f){
  let op=f.dataset.op,p=Object.fromEntries(new FormData(f));
+ if(op==='signup'){
+ if(p.password!==p.again)return toast('Пароли не совпадают')
+ const {data,error}=await db.auth.signUp({email:p.email.trim(),password:p.password})
+ if(error)return toast(error.status===429?'Слишком много попыток. Попробуйте позже.':error.code==='user_already_exists'?'Почта уже занята. Выберите «Вход».':'Регистрация не удалась. Проверьте адрес и пароль.')
+ if(!data.session){login();return toast('Проверьте почту для подтверждения регистрации.')}
+ return update()
+ }
  if(op==='login'){let {error}=await db.auth.signInWithPassword(p);if(error)throw Error('login');return update()}
  if(p.body!==undefined){p.body=p.body.trim();if(!p.body)return toast('Добавьте текст')}
  if(p.code)p.code=p.code.trim();
  if(p.photo?.size)p.photo=await compress(p.photo);else delete p.photo;
  if(op==='cover'&&!p.photo)return toast('Выберите фото');
- if(['cover','join','create','date'].includes(op))return update(op,p);
+ if(['cover','join','create','date'].includes(op)){await update(op,p);if(op==='create'&&state.code)invite();return}
  if(op==='memory'&&point){p.lat=point.lat;p.lng=point.lng}
  await update('add',{day:localDay(),...p,kind:op});toast(demo?'Сохранено в демо':'Сохранено')
 }
 async function run(fn){
- if(busy)return;busy=true;epoch++;
- try{await fn()}catch(e){toast(({login:'Проверьте почту и пароль',code:'Код неверный или уже использован',photo:'Выберите другое фото'})[e.message]||'Не удалось выполнить действие. Проверьте сеть и настройки Supabase.')}finally{busy=false}
+ if(busy)return;busy=true;epoch++;document.body.classList.add('waiting');
+ try{await fn()}catch(e){toast(({login:'Проверьте почту и пароль',code:'Код неверный, истёк или уже использован',limit:'Слишком много попыток. Попробуйте через 15 минут.',photo:'Выберите другое фото'})[e.message]||'Не удалось выполнить действие. Проверьте сеть и настройки Supabase.')}finally{busy=false;document.body.classList.remove('waiting')}
 }
 document.onclick=e=>{let b=e.target.closest('[data-act]');if(b)run(()=>act(b.dataset.act))};
 document.onsubmit=e=>{e.preventDefault();run(()=>submit(e.target))};
